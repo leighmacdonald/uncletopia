@@ -3,6 +3,10 @@
 # Plugin/extension selection is applied at deploy time by the pristine-layout
 # task in roles/srcds/tasks/main.yml; nothing is toggled on startup here.
 
+# When a public IP is declared, bind to it so A2S replies match the address
+# clients query (and the a2scache BPF entries). Otherwise fall back to `ip`.
+{% set bind_ip = srcds_ip_public if srcds_ip_public is defined and srcds_ip_public else ip %}
+
 bash "./srcds_run{% if item.srcds_use64Bit|default(srcds_use64Bit) %}_64{% endif %}" -game "{{srcds_steam_app}}" -console \
   -strictportbind \
   -usercon \
@@ -18,6 +22,6 @@ bash "./srcds_run{% if item.srcds_use64Bit|default(srcds_use64Bit) %}_64{% endif
   +rcon_password "{{ item.srcds_rcon_password | default(srcds_rcon_password) }}" \
   +sv_password "{{ item.srcds_server_password | default(srcds_server_password) }}" \
   +sv_region "{{ srcds_region | quote }}" \
-  {% if not item.srcds_use_sdr|default(srcds_use_sdr) and ip != "" %}+ip {{ ip }} {% endif %} \
+  {% if not item.srcds_use_sdr|default(srcds_use_sdr) and bind_ip != "" %}+ip {{ bind_ip }} {% endif %} \
   {% if item.srcds_use_sdr|default(srcds_use_sdr) %}-enablefakeip {% endif %} \
   {% if srcds_workshop_auth_key %}-authkey "{{ srcds_workshop_auth_key }}"{% endif %}
