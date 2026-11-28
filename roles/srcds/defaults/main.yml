@@ -63,7 +63,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -72,16 +72,14 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
-    plugins_enabled:
-      [
+    plugins_enabled: [
         "NetworkTools.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
         "antiflood.smx",
-        # "basebans.smx",
         "basechat.smx",
         "basecomm.smx",
         "basecommands.smx",
@@ -123,8 +121,7 @@ srcds_config:
         "waitingdoors.smx",
       ]
   all_rubikon:
-    extensions_enabled:
-      [
+    extensions_enabled: [
         "SteamWorks.ext.so",
         "accelerator.autoload",
         "accelerator.ext.so",
@@ -136,7 +133,7 @@ srcds_config:
         # "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -145,10 +142,9 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
-    plugins_enabled:
-      [
+    plugins_enabled: [
         "NetworkTools.smx",
         "adminhelp.smx",
         "adminmenu.smx",
@@ -209,7 +205,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -218,7 +214,7 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [
@@ -276,7 +272,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -285,7 +281,7 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [
@@ -343,7 +339,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -352,7 +348,7 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [
@@ -410,7 +406,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -419,7 +415,7 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [
@@ -477,7 +473,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "topmenus.ext.so",
@@ -491,7 +487,7 @@ srcds_config:
         "updater.ext.so",
         "webternet.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [
@@ -553,7 +549,7 @@ srcds_config:
         "ctferrorlogger.ext.so",
         "dhooks.ext.so",
         "dbi.pgsql.ext.so",
-        "dbi.sqlite.ext.so", 
+        "dbi.sqlite.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",
@@ -562,7 +558,7 @@ srcds_config:
         "sourcetvmanager.ext.2.tf2.so",
         "topmenus.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [
@@ -631,7 +627,7 @@ srcds_config:
         "updater.ext.so",
         "webternet.ext.so",
         "updater.ext.so",
-        "webternet.ext.so"
+        "webternet.ext.so",
       ]
     plugins_enabled:
       [

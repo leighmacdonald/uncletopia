@@ -127,6 +127,11 @@ void SourceTV_OnStopRecording(int instance, const char[] filename, int recording
     char sPieces[32][PLATFORM_MAX_PATH];
     char outPath[PLATFORM_MAX_PATH];
 
+    // A map change or shutdown may have already flushed the demo to complete.
+    if (!FileExists(filename)) {
+        return;
+    }
+
     GetConVarString(gb_stv_path_complete, outPath, sizeof outPath);
 
     int iNumPieces = ExplodeString(filename, "/", sPieces, sizeof sPieces, sizeof sPieces[]);
@@ -145,18 +150,123 @@ void SourceTV_OnStopRecording(int instance, const char[] filename, int recording
     }
 }
 
+// Move any demos left in the active directory into the complete directory.
+// Called when a map is ending or the plugin is unloading so demos from matches
+// that never reached a natural conclusion are still picked up for stats.
+void flushActiveDemos() {
+    char activePath[PLATFORM_MAX_PATH];
+    char completePath[PLATFORM_MAX_PATH];
+    char entry[PLATFORM_MAX_PATH];
+    char from[PLATFORM_MAX_PATH];
+    char to[PLATFORM_MAX_PATH];
+
+    GetConVarString(gb_stv_path, activePath, sizeof activePath);
+    GetConVarString(gb_stv_path_complete, completePath, sizeof completePath);
+
+    DirectoryListing dir = OpenDirectory(activePath);
+    if (dir == null) {
+        LogError("Failed to open active demo directory for flushing: %s", activePath);
+
+        return;
+    }
+
+    FileType entryType;
+    while (ReadDirEntry(dir, entry, sizeof entry, entryType)) {
+        if (entryType != FileType_File || !StrEqual(entry[strlen(entry) - 4], ".dem")) {
+            continue;
+        }
+
+        Format(from, sizeof from, "%s/%s", activePath, entry);
+        Format(to, sizeof to, "%s/%s", completePath, entry);
+        if (FileExists(to)) {
+            continue;
+        }
+
+        LogMessage("Flushing incomplete demo: %s -> %s", from, to);
+        if (!RenameFile(to, from)) {
+            LogError("Failed to flush incomplete demo: %s", from);
+        }
+    }
+
+    delete dir;
+}
+
+/**
+ * Relay chat messages typed by SourceTV spectators to the in-game players so
+ * the two audiences can talk to each other.
+ */
+public
+void SourceTV_OnSpectatorChatMessage_Post(int client, const char[] message, const char[] chatgroup) {
+    if (!GetConVarBool(gb_stv_chat_forward) || message[0] == '\0') {
+        return;
+    }
+
+    if (!SourceTV_IsClientConnected(client) || SourceTV_IsClientProxy(client)) {
+        return;
+    }
+
+    char name[64];
+    SourceTV_GetClientName(client, name, sizeof name);
+    if (name[0] == '\0') {
+        strcopy(name, sizeof name, "SourceTV");
+    }
+
+    PrintToChatAll("[STV] %s: %s", name, message);
+    LogMessage("STV chat [%s] %s: %s", chatgroup, name, message);
+}
+
 void initDirectory(const char[] sDir) {
     char sPieces[32][PLATFORM_MAX_PATH];
     char sPath[PLATFORM_MAX_PATH];
     char sNext[PLATFORM_MAX_PATH];
+    bool absolute   = sDir[0] == '/';
     int  iNumPieces = ExplodeString(sDir, "/", sPieces, sizeof sPieces, sizeof sPieces[]);
 
+    sPath[0] = '\0';
     for (int i = 0; i < iNumPieces; i++) {
-        Format(sNext, sizeof sNext, "%s/%s", sPath, sPieces[i]);
+        // Skip empty segments from leading or repeated slashes so a leading
+        // slash is only re-added for genuinely absolute paths. Relative paths
+        // stay relative to the game folder (tf/), where SourceMod resolves them.
+        if (sPieces[i][0] == '\0') {
+            continue;
+        }
+        if (sPath[0] == '\0') {
+            Format(sNext, sizeof sNext, "%s%s", absolute ? "/" : "", sPieces[i]);
+        } else {
+            Format(sNext, sizeof sNext, "%s/%s", sPath, sPieces[i]);
+        }
         strcopy(sPath, sizeof sPath, sNext);
 
-        if (!DirExists(sPath)) {
-            CreateDirectory(sPath, 509);
+        if (!DirExists(sPath) && !CreateDirectory(sPath)) {
+            SetFailState("Failed to create directory: %s", sPath);
         }
+    }
+}
+
+// Ensure the active and completed SourceTV demo directories exist.
+void ensureDemoDirectories() {
+    char sPath[PLATFORM_MAX_PATH];
+
+    gb_stv_path.GetString(sPath, sizeof sPath);
+    if (!DirExists(sPath)) {
+        initDirectory(sPath);
+    }
+
+    gb_stv_path_complete.GetString(sPath, sizeof sPath);
+    if (!DirExists(sPath)) {
+        initDirectory(sPath);
+    }
+}
+
+// Ensure StAC's log directory exists when the StAC plugin is loaded.
+void ensureStacDirectory() {
+    if (!LibraryExists("stac")) {
+        return;
+    }
+
+    char sPath[PLATFORM_MAX_PATH];
+    BuildPath(Path_SM, sPath, sizeof sPath, "logs/stac");
+    if (!DirExists(sPath)) {
+        initDirectory(sPath);
     }
 }

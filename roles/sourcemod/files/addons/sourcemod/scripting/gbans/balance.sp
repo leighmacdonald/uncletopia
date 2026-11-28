@@ -188,7 +188,7 @@ int collectTeamClients(Handle context, JSON_Object data, const char[] field, int
         return 0;
     }
 
-    resetScrambleContext(context);
+    rewindScramblePlayers(context);
     int count = ReadPackCell(context);
 
     int found = 0;
@@ -215,13 +215,18 @@ int collectTeamClients(Handle context, JSON_Object data, const char[] field, int
         }
 
         // Restart the player scan for the next SteamID64.
-        resetScrambleContext(context);
+        rewindScramblePlayers(context);
     }
 
     return found;
 }
 
 void resetScrambleContext(Handle context) {
+    ResetPack(context);
+}
+
+// Rewind to the first player cell, skipping the stored callback.
+void rewindScramblePlayers(Handle context) {
     ResetPack(context);
     ReadPackFunction(context);
 }
