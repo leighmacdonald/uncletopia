@@ -9,6 +9,10 @@ external_url: "{{ gbans_web_external_url }}"
 http_host: "{{ gbans_web_host }}"
 # Listen on this port
 http_port: "{{ gbans_web_port }}"
+
+http_internal_host: {{ gbans_internal_host|default("127.0.0.1") }}
+http_internal_port: {{ gbans_internal_port|default(6605) }}
+
 # The path the frontend files are in. DO NOT change if using the official Docker image.
 http_static_path: "{{ gbans_web_port }}"
 # Encryption key for JWT. https://numbergenerator.org/random-64-digit-hex-codes-generator is a good option.

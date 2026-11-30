@@ -71,7 +71,7 @@ sm_reserve_type {{ sm_reserve_type|default(0) }}
 // (Public slots are defined as: maxplayers - number of reserved slots)
 // Requires: reservedslots.smx
 // Default: 0
-sm_reserved_slots {{ sm_reserved_slots|default(8) }}
+sm_reserved_slots {{ 0 if item.config == 'pve' else (sm_reserved_slots|default(8)) }}
 
 // Specifies whether or not reserved slots will be hidden (subtracted from max
 // slot count). Valid values are 0 (Visible) or 1 (Hidden).

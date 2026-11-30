@@ -489,8 +489,7 @@ srcds_config:
         "updater.ext.so",
         "webternet.ext.so",
       ]
-    plugins_enabled:
-      [
+    plugins_enabled: [
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -518,7 +517,7 @@ srcds_config:
         "nextmap.smx",
         "playercommands.smx",
         "randomcycle.smx",
-        "reservedslots.smx",
+        # "reservedslots.smx",
         "skipmotd.smx",
         "sm_hidehud.smx",
         "sm_nocontracker.smx",

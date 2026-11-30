@@ -3,6 +3,8 @@ gbans_container_name: "gbans-service"
 gbans_container_image: ghcr.io/leighmacdonald/gbans:v0.8.12
 gbans_web_host: "0.0.0.0"
 gbans_web_port: 6006
+gbans_internal_host: "127.0.0.1"
+gbans_internal_port: 6605
 gbans_log_port: 27715
 gbans_log_network: "100.69.69.0/24"
 # gbans_web_owner: ""
