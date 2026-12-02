@@ -291,7 +291,7 @@
 
 			"CTFFlameThrower::DeflectEntity" {
 				"linux" "431"
-				"windows" "423"
+				"windows" "424"
 			}
 
 			"CTFWeaponBase::SecondaryAttack" {
