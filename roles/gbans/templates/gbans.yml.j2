@@ -10,6 +10,7 @@ http_host: "{{ gbans_web_host }}"
 # Listen on this port
 http_port: "{{ gbans_web_port }}"
 
+prometheus_enabled: {{ 'true' if (gbans_prometheus_enabled|default(false) | bool) else 'false' }}
 http_internal_host: {{ gbans_internal_host|default("127.0.0.1") }}
 http_internal_port: {{ gbans_internal_port|default(6605) }}
 

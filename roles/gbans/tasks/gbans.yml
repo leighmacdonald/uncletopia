@@ -9,6 +9,12 @@
     name: gbans_assets
     state: present
 
+- name: Create Tailscale state volume for gbans
+  community.docker.docker_volume:
+    name: "{{ gbans_tailscale_state_volume }}"
+    state: present
+  when: gbans_tailscale_authkey | length > 0
+
 - name: Generate /etc/gbans.yml
   become: true
   ansible.builtin.template:
@@ -37,9 +43,31 @@
     env:
       GBANS_DATABASE_DSN: "{{ gbans_database_dsn }}"
       GBANS_GENERAL_STEAM_KEY: "{{ steam_key }}"
-    ports:
-      - 127.0.0.1:6006:6006
-      - 27715:27715/udp
+    ports: "{{ ['127.0.0.1:6006:6006', '27715:27715/udp'] +
+      ([gbans_tailscale_host_port ~ ':' ~ gbans_tailscale_port ~ '/udp'] if gbans_tailscale_authkey | length > 0 else []) }}"
+
+- name: Create Tailscale sidecar for gbans
+  community.docker.docker_container:
+    name: "{{ gbans_tailscale_container_name }}"
+    image: "{{ gbans_tailscale_image }}"
+    restart: true
+    recreate: true
+    pull: true
+    restart_policy: always
+    state: started
+    # Shares gbans' namespace: keeps caddy_net access and reaches gbans on 127.0.0.1.
+    network_mode: "container:{{ gbans_container_name }}"
+    volumes:
+      - "{{ gbans_tailscale_state_volume }}:/var/lib/tailscale"
+    env:
+      TS_AUTHKEY: "{{ gbans_tailscale_authkey }}"
+      TS_HOSTNAME: "{{ gbans_tailscale_hostname }}"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "1"
+      TS_TAILSCALED_EXTRA_ARGS: "--port={{ gbans_tailscale_port }}"
+      TS_ACCEPT_DNS: "false"
+  no_log: true
+  when: gbans_tailscale_authkey | length > 0
 
 - name: Enable UDP Log port
   become: true

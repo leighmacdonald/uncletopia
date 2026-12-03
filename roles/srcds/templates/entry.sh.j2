@@ -3,9 +3,9 @@
 # Plugin/extension selection is applied at deploy time by the pristine-layout
 # task in roles/srcds/tasks/main.yml; nothing is toggled on startup here.
 
-# When a public IP is declared, bind to it so A2S replies match the address
-# clients query (and the a2scache BPF entries). Otherwise fall back to `ip`.
-{% set bind_ip = srcds_ip_public if srcds_ip_public is defined and srcds_ip_public else ip %}
+# Explicit bind address wins (per-service, then host), so A2S replies match the
+# address clients query. Otherwise use the public IP, falling back to `ip`.
+{% set bind_ip = item.srcds_ip_bind | default(srcds_ip_bind, true) | default(srcds_ip_public, true) | default(ip, true) %}
 
 bash "./srcds_run{% if item.srcds_use64Bit|default(srcds_use64Bit) %}_64{% endif %}" -game "{{srcds_steam_app}}" -console \
   -strictportbind \

@@ -3,8 +3,18 @@ gbans_container_name: "gbans-service"
 gbans_container_image: ghcr.io/leighmacdonald/gbans:v0.8.12
 gbans_web_host: "0.0.0.0"
 gbans_web_port: 6006
-gbans_internal_host: "127.0.0.1"
+gbans_internal_host: "0.0.0.0"
 gbans_internal_port: 6605
+gbans_prometheus_enabled: true
+# Tailscale sidecar sharing the gbans network namespace. Set the auth key in
+# host_vars to enable it; an empty key leaves gbans on the host-only network.
+gbans_tailscale_container_name: "tailscale-gbans"
+gbans_tailscale_image: "tailscale/tailscale:latest"
+gbans_tailscale_hostname: "gbans"
+gbans_tailscale_authkey: ""
+gbans_tailscale_state_volume: "gbans_tailscale_state"
+gbans_tailscale_port: 41641
+gbans_tailscale_host_port: 41642
 gbans_log_port: 27715
 gbans_log_network: "100.69.69.0/24"
 # gbans_web_owner: ""
