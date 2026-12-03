@@ -76,6 +76,7 @@ srcds_config:
       ]
     plugins_enabled: [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -146,6 +147,7 @@ srcds_config:
       ]
     plugins_enabled: [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -219,6 +221,7 @@ srcds_config:
     plugins_enabled:
       [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -286,6 +289,7 @@ srcds_config:
     plugins_enabled:
       [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -353,6 +357,7 @@ srcds_config:
     plugins_enabled:
       [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -420,6 +425,7 @@ srcds_config:
     plugins_enabled:
       [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -490,6 +496,7 @@ srcds_config:
         "webternet.ext.so",
       ]
     plugins_enabled: [
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -562,6 +569,7 @@ srcds_config:
     plugins_enabled:
       [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "antiflood.smx",
@@ -631,6 +639,7 @@ srcds_config:
     plugins_enabled:
       [
         "NetworkTools.smx",
+        "a2scache_invalidate.smx",
         "adminhelp.smx",
         "adminmenu.smx",
         "afk_manager.smx",
@@ -793,6 +802,140 @@ srcds_map_rotation:
     - pl_snowycoast
     - pl_swiftwater_final1
     - pl_upward
+
+  all_rubikon:
+    # payload
+    - pl_badwater
+    - pl_barnblitz
+    - pl_borneo
+    - pl_camber
+    - pl_cashworks
+    - pl_citadel
+    - pl_embargo
+    - pl_emerge
+    - pl_enclosure_final
+    - pl_frontier_final
+    - pl_goldrush
+    - pl_hoodoo_final
+    - pl_odyssey
+    - pl_patagonia
+    - pl_phoenix
+    - pl_pier
+    - pl_redwood
+    - pl_rumford_event
+    - pl_snowycoast
+    - pl_swiftwater_final1
+    - pl_thundermountain
+    - pl_upward
+    - pl_venice
+    - pl_aquarius
+    - pl_breadspace
+
+    # ad
+    - cp_altitude
+    - cp_brew
+    - cp_cargo
+    - cp_conifer
+    - cp_dustbowl
+    - cp_egypt_final
+    - cp_fortezza
+    - cp_fulgur
+    - cp_gorge
+    - cp_gravelpit
+    - cp_hadal
+    - cp_hardwood_final
+    - cp_junction_final
+    - cp_mercenarypark
+    - cp_mojave
+    - cp_mossrock
+    - cp_mountainlab
+    - cp_overgrown
+    - cp_premuda
+    - cp_snowplow
+    - cp_steel
+    - cp_sulfur
+
+    # koth
+    - koth_badlands
+    - koth_blowout
+    - koth_boardwalk
+    - koth_brazil
+    - koth_cachoeira
+    - koth_camp_saxton
+    - koth_cascade
+    - koth_demolition
+    - koth_dryfield
+    - koth_harvest_final
+    - koth_highpass
+    - koth_king
+    - koth_lakeside_final
+    - koth_lazarus
+    - koth_mannhole
+    - koth_megaton
+    - koth_nucleus
+    - koth_overcast_final
+    - koth_rotunda
+    - koth_sawmill
+    - koth_sharkbay
+    - koth_shorelight
+    - koth_suijin
+    - koth_viaduct
+    - koth_winter_ridge
+    - 2koth_abbey
+
+    # 5cp
+    - cp_5gorge
+    - cp_badlands
+    - cp_canaveral_5cp
+    - cp_coldfront
+    - cp_fastlane
+    - cp_foundry
+    - cp_freight_final1
+    - cp_granary
+    - cp_gullywash_final1
+    - cp_metalworks
+    - cp_powerhouse
+    - cp_process_final
+    - cp_reckoner
+    - cp_snakewater_final1
+    - cp_standin_final
+    - cp_sunshine
+    - cp_vanguard
+    - cp_well
+    - cp_yukon_final
+
+    # payload (evil version)
+    - plr_bananabay
+    - plr_hacksaw
+    - plr_hightower
+    - plr_matterhorn
+    - plr_nightfall_final
+    - plr_pipeline
+
+    # ctf
+    - ctf_2fort
+    - ctf_applejack
+    - ctf_doublecross
+    - ctf_haarp
+    - ctf_landfall
+    - ctf_pelican_peak
+    - ctf_pressure
+    - ctf_sawmill
+    - ctf_sidewinder
+    - ctf_turbine
+    - ctf_well
+
+    # pd
+    - pd_atom_smash
+    - pd_cursed_cove_event
+    - pd_galleria
+    - pd_nutcracker
+    - pd_selbyen
+    - pd_watergate
+
+    # misc
+    - tc_hydro
+    - rd_asteroid
 
   all:
     # payload
@@ -1608,12 +1751,14 @@ srcds_pve:
     - Uncle Strange
     - Uncle Lil Wayne
 
-a2scache_version: "v3"
+a2scache_version: "v6"
 # sha256 of the release binary, verified by get_url on download.
-a2scache_binary_sha256: "002ff4310c710ed35a008b71e1633bc94ce762a6c036fff4cdb4e814b4152064"
+a2scache_binary_sha256: "71162e89e7ffebf8e11d21e4ef29686d40cacb661597aa0bd3f71ba5dab63174"
 a2scache_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
 a2scache_pin_dir: "/sys/fs/bpf/a2scache"
 a2scache_metrics_port: 9103
+# Must match the a2scache_control_port ConVar in a2scache_invalidate.sp.
+a2scache_control_port: 27299
 a2scache_ttl_secs: 30
 a2scache_interval_secs: 10
 a2scache_timeout_ms: 2000

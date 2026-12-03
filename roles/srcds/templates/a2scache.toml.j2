@@ -16,6 +16,10 @@ global_refill_per_s = {{ a2scache_global_refill_per_s }}
 [metrics]
 listen = "0.0.0.0:{{ a2scache_metrics_port }}"
 
+# Loopback control endpoint used by a2scache_invalidate.smx to trigger re-warms.
+[control]
+listen = "127.0.0.1:{{ a2scache_control_port }}"
+
 {% for svc in services %}
 # {{ svc.name | default('instance-' ~ loop.index0) }}
 [[server]]
