@@ -1,6 +1,10 @@
 global:
   scrape_interval:     15s # By default, scrape targets every 15 seconds.
 
+# The a2scache role owns its targets; see /etc/prometheus/conf.d/a2scache.yml.
+scrape_config_files:
+  - /etc/prometheus/conf.d/*.yml
+
 scrape_configs:
   - job_name: 'prometheus'
     honor_labels: true
@@ -48,19 +52,6 @@ scrape_configs:
     scrape_interval:     60s
     static_configs:
       - targets: ['srcds_watch:{{ srcds_watch.port|default(8899) }}']
-
-{# Targets come from tf2 hosts that opted into the eBPF query cache. #}
-{% set a2scache_targets = [] %}
-{% for hostname, conf in vpn_hosts.items() %}
-{% if conf in hostvars and hostvars[conf]['srcds_query_cache'] | default(false) | bool %}
-{% set _ = a2scache_targets.append({'targets': [conf ~ ':' ~ (metrics_a2scache_port | string)], 'labels': {'instance': hostname}}) %}
-{% endif %}
-{% endfor %}
-{% if a2scache_targets | length > 0 %}
-  - job_name: 'a2scache'
-    scrape_interval: 15s
-    static_configs: {{ a2scache_targets | to_json }}
-{% endif %}
 
 #  - job_name: srcds-proxy
 #    scrape_interval: 10s

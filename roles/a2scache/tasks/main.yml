@@ -10,7 +10,7 @@
       - srcds_ip_public not in ["", "0.0.0.0", "127.0.0.1"]
     fail_msg: >-
       srcds_ip_public must be the real address clients query (never 0.0.0.0
-      or 127.0.0.1) when srcds_query_cache is enabled.
+      or 127.0.0.1) when a2scache_enabled is true.
     quiet: true
   tags: query_cache
 
@@ -27,7 +27,7 @@
 
 - name: Install a2scache systemd units
   ansible.builtin.copy:
-    src: "a2scache/{{ item }}"
+    src: "{{ item }}"
     dest: "/etc/systemd/system/{{ item }}"
     mode: "0644"
   loop:
@@ -64,6 +64,16 @@
   tags:
     - query_cache
     - game_config
+
+- name: Allow a2scache metrics port
+  community.general.ufw:
+    rule: allow
+    port: "{{ a2scache_metrics_port }}"
+    proto: tcp
+    comment: a2scache
+    src: "{{ vpn_mask }}"
+  become: true
+  tags: query_cache
 
 - name: Gather service facts for a2scache attach units
   ansible.builtin.service_facts:
