@@ -58,6 +58,12 @@ game_engine:
 game_config:
     @ansible-playbook -u {{ user }} -i {{ inventory }} --forks {{ forks }} --tags game_config {{ playbook_path }}/srcds.yml
 
+a2scache:
+    @ansible-playbook -u {{ user }} -i {{ inventory }} --forks {{ forks }} {{ playbook_path }}/a2scache.yml
+
+a2scache_config:
+    @ansible-playbook -u {{ user }} -i {{ inventory }} --forks {{ forks }} --tags game_config {{ playbook_path }}/a2scache.yml
+
 demostats:
     @ansible-playbook -u {{ user }} -i {{ inventory }} --forks {{ forks }} {{ playbook_path }}/demostats.yml
 
