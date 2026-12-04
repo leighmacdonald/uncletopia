@@ -1,0 +1,54 @@
+---
+# Runs on the metrics host: publish a2scache targets and alerts to the
+# Prometheus/Grafana provisioning directories managed by the metrics role.
+
+- name: Ensure Prometheus scrape config directory exists
+  ansible.builtin.file:
+    path: /etc/prometheus/conf.d
+    state: directory
+    mode: "0755"
+  become: true
+  tags:
+    - query_cache
+    - game_config
+
+- name: Ensure Grafana alert source directory exists
+  ansible.builtin.file:
+    path: /etc/grafana_alerts
+    state: directory
+    mode: "0777"
+  become: true
+  tags:
+    - query_cache
+    - game_config
+
+- name: Generate a2scache Prometheus scrape config
+  ansible.builtin.template:
+    src: a2scache-scrape.yml.j2
+    dest: /etc/prometheus/conf.d/a2scache.yml
+    mode: "0644"
+  become: true
+  notify: Restart prometheus
+  tags:
+    - query_cache
+    - game_config
+
+- name: Generate a2scache Grafana alerts
+  ansible.builtin.template:
+    src: a2scache-alerts.yml.j2
+    dest: /etc/grafana_alerts/a2scache.yml
+    mode: "0644"
+  become: true
+  tags:
+    - query_cache
+    - game_config
+
+- name: Copy a2scache Grafana dashboard
+  ansible.builtin.copy:
+    src: dashboards/a2scache-grafana.json
+    dest: /etc/grafana_dashboards/dashboards/a2scache-grafana.json
+    mode: "0644"
+  become: true
+  tags:
+    - query_cache
+    - game_config
