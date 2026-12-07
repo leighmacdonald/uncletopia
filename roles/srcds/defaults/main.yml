@@ -528,6 +528,7 @@ srcds_config:
         "tf2centerprojectiles.smx",
         "tf_econ_data.smx",
         "tf_engipve.smx",
+        "teamcrits.smx",
         "tidychat.smx",
         "uncletopia-nags.smx",
         "unusedvoicelines.smx",
