@@ -50,20 +50,22 @@ void OnPluginStart() {
     RegConsoleCmd("seed", onCmdSeed, "Send a seed request to discord");
 
     RegConsoleCmd("report", onCmdReport, "Report a player");
-    // "stats" is a built-in TF2 server command. SourceMod only creates chat
-    // triggers for commands it owns, so register the sm_ form for /stats.
-    RegConsoleCmd("sm_stats", onCmdStats, "View your current stats");
-    RegConsoleCmd("stats", onCmdStats, "View your current stats");
+    // "stats" is a built-in TF2 server command; the gbans player command is
+    // /rank. Register both the chat and sm_ forms.
+    RegConsoleCmd("sm_rank", onCmdStats, "View your current stats");
+    RegConsoleCmd("rank", onCmdStats, "View your current stats");
     RegConsoleCmd("autoteam", onCmdAutoTeamAction);
 
     RegAdminCmd("gb_ban", onAdminCmdBan, ADMFLAG_BAN);
     RegAdminCmd("gb_reload", onAdminCmdReload, ADMFLAG_ROOT);
+    RegAdminCmd("gb_balance", onCmdBalance, ADMFLAG_GENERIC, "Show current team balance");
 
     RegAdminCmd("gb_stv_record", Command_Record, ADMFLAG_KICK, "Starts a SourceTV demo");
     RegAdminCmd("gb_stv_stoprecord", Command_StopRecord, ADMFLAG_KICK, "Stops the current SourceTV demo");
 
     HookEvent("player_disconnect", Event_PlayerDisconnect, EventHookMode_Pre);
     HookEvent("player_connect_client", Event_PlayerConnect, EventHookMode_Pre);
+    HookEvent("teamplay_round_start", onPrematchRoundStart, EventHookMode_Post);
 
     AutoExecConfig_SetFile("gbans");
 
@@ -86,6 +88,24 @@ void OnPluginStart() {
         "gb_seed_promo_minplayers", "20",
         "Broadcast the /seed command when fewer than this many real players are online (0 disables)", FCVAR_NONE, true,
         0.0);
+
+    // Debug settings
+    gb_debug_scramble = AutoExecConfig_CreateConVar(
+        "gb_debug_scramble", "1", "Log a table of team assignments after a scramble", FCVAR_NONE, true, 0.0, true, 1.0);
+
+    // Pre-match balancing
+    gb_prematch_scramble = AutoExecConfig_CreateConVar(
+        "gb_prematch_scramble", "0", "Check team balance on the first live round and scramble if needed", FCVAR_NONE,
+        true, 0.0, true, 1.0);
+    gb_prematch_scramble_suggest = AutoExecConfig_CreateConVar(
+        "gb_prematch_scramble_suggest", "1", "Notify players when teams are imbalanced without scrambling them",
+        FCVAR_NONE, true, 0.0, true, 1.0);
+    gb_prematch_scramble_gap = AutoExecConfig_CreateConVar(
+        "gb_prematch_scramble_gap", "25.0", "Minimum average rating difference needed to scramble before a match",
+        FCVAR_NONE, true, 0.0);
+    gb_prematch_scramble_minplayers = AutoExecConfig_CreateConVar(
+        "gb_prematch_scramble_minplayers", "12", "Minimum number of real players needed for a pre-match balance check",
+        FCVAR_NONE, true, 0.0);
 
     // STV settings
     gb_stv_enable =
@@ -182,7 +202,10 @@ void OnMapEnd() {
 public
 void OnMapStart() {
     reloadAdmins(false);
-    gSeedPromoSent = false;
+    gSeedPromoSent        = false;
+    gPrematchChecked      = false;
+    gPrematchCheckPending = false;
+    gPrematchGap          = 0.0;
 }
 
 public
@@ -191,6 +214,7 @@ void OnPluginEnd() {
         StopRecord();
     }
     flushActiveDemos();
+    cleanupAuthQueue();
 
     if (gTimerCheckStatus != null) {
         KillTimer(gTimerCheckStatus);

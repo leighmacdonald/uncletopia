@@ -44,11 +44,11 @@ stock bool LogRPCErrorAndGetMessage(Handle request, bool failure, EHTTPStatusCod
         return false;
     }
 
-    LogError("Invalid response code: %d", status);
-
     if (status == k_EHTTPStatusCodeInvalid) {
         return false;
     }
+
+    LogError("Invalid response code: %d", status);
 
     char contentType[128] = "unknown";
     if (!SteamWorks_GetHTTPResponseHeaderValue(request, "Content-Type", contentType, sizeof contentType)
@@ -249,32 +249,44 @@ stock void FormatValidUntil(int durationSeconds, char[] buffer, int maxlen) {
  * The request JSON object is owned by this function and freed before it
  * returns.
  *
- * Returns false if the request could not be created or sent. In that case the
- * callback never runs, so the caller is responsible for resetting any state it
- * set up in anticipation of the response.
+ * Requests that require authentication while the server token is unavailable
+ * are queued and replayed once authentication succeeds; their callback runs at
+ * that point. Returns false only if the request could not be created, sent or
+ * queued, in which case the callback never runs.
  */
-bool postHTTPRequest(const char[] path, JSON_Object data, SteamWorksHTTPRequestCompleted callback, any value = 0) {
+bool postHTTPRequest(const char[] path, JSON_Object data, SteamWorksHTTPRequestCompleted callback, any value = 0,
+                     bool requiresAuth = true) {
     char url[1024];
     makeURL(path, url, sizeof url);
-
-    Handle request = SteamWorks_CreateHTTPRequest(k_EHTTPMethodPOST, url);
-    if (request == null || request == INVALID_HANDLE) {
-        LogError("Failed to create HTTP request to %s", url);
-        json_cleanup_and_delete(data);
-
-        return false;
-    }
-
-    if (gToken[0] != '\0') {
-        char authHeader[1024] = "Bearer ";
-        StrCat(authHeader, sizeof authHeader, gToken);
-        SteamWorks_SetHTTPRequestHeaderValue(request, "Authorization", authHeader);
-    }
 
     int bodyLen = data.EncodeSize();
     char[] body = new char[bodyLen];
     data.Encode(body, bodyLen);
     json_cleanup_and_delete(data);
+
+    // Requests that need the server token are held until authentication
+    // succeeds instead of racing the async auth request during startup.
+    if (requiresAuth && gToken[0] == '\0') {
+        return queueAuthenticatedRequest(url, body, bodyLen, callback, value);
+    }
+
+    return sendHTTPRequest(url, body, callback, value, requiresAuth);
+}
+
+bool sendHTTPRequest(const char[] url, const char[] body, SteamWorksHTTPRequestCompleted callback, any value,
+                     bool authenticated) {
+    Handle request = SteamWorks_CreateHTTPRequest(k_EHTTPMethodPOST, url);
+    if (request == null || request == INVALID_HANDLE) {
+        LogError("Failed to create HTTP request to %s", url);
+
+        return false;
+    }
+
+    if (authenticated && gToken[0] != '\0') {
+        char authHeader[1024] = "Bearer ";
+        StrCat(authHeader, sizeof authHeader, gToken);
+        SteamWorks_SetHTTPRequestHeaderValue(request, "Authorization", authHeader);
+    }
 
     SteamWorks_SetHTTPRequestRawPostBody(request, "application/json", body, strlen(body));
     SteamWorks_SetHTTPRequestContextValue(request, value, 0);
@@ -287,6 +299,31 @@ bool postHTTPRequest(const char[] path, JSON_Object data, SteamWorksHTTPRequestC
 
         return false;
     }
+
+    return true;
+}
+
+bool queueAuthenticatedRequest(const char[] url, const char[] body, int bodyLen,
+                               SteamWorksHTTPRequestCompleted callback, any value) {
+    if (gAuthQueue == null) {
+        gAuthQueue = new ArrayList();
+    }
+
+    if (gAuthQueue.Length >= AUTH_QUEUE_MAX) {
+        LogError("Auth request queue full (%d), dropping request to %s", AUTH_QUEUE_MAX, url);
+
+        return false;
+    }
+
+    Handle queued = CreateDataPack();
+    WritePackString(queued, url);
+    WritePackCell(queued, bodyLen);
+    WritePackString(queued, body);
+    WritePackFunction(queued, callback);
+    WritePackCell(queued, value);
+    gAuthQueue.Push(view_as<any>(queued));
+
+    authenticateServer();
 
     return true;
 }

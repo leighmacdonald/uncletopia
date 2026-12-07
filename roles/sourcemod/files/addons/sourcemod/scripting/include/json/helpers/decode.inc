@@ -431,7 +431,7 @@ stock int json_extract_string_size(
     }
 
     if (is_array) {
-        
+
     } // quiet compiler error.
 
     return length;

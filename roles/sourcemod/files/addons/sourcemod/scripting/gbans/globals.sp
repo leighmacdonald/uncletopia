@@ -15,6 +15,13 @@ ConVar gb_net_chan_limit_active;
 ConVar gb_disable_autoteam;
 ConVar gb_hide_connections;
 ConVar gb_seed_promo_minplayers;
+// Debug options
+ConVar gb_debug_scramble;
+// Pre-match balancing
+ConVar gb_prematch_scramble;
+ConVar gb_prematch_scramble_suggest;
+ConVar gb_prematch_scramble_gap;
+ConVar gb_prematch_scramble_minplayers;
 // STV options
 ConVar gb_stv_enable;
 ConVar gb_auto_record;
@@ -43,5 +50,17 @@ bool gIsManual    = false;
 // set once the /seed promo has been broadcast this map; reset in OnMapStart
 bool gSeedPromoSent = false;
 // jwt returned and used once authenticated
-char gToken[1024] = "";
-bool gLateLoaded;
+char  gToken[1024] = "";
+bool  gLateLoaded;
+bool  gPrematchChecked      = false;
+bool  gPrematchCheckPending = false;
+float gPrematchGap          = 0.0;
+
+// Requests waiting for server authentication.
+#define AUTH_QUEUE_MAX 64
+ArrayList gAuthQueue;
+ArrayList gReplayQueue;
+bool      gAuthInFlight   = false;
+int       gAuthAttempts   = 0;
+int       gPendingReplays = 0;
+Handle    gAuthRetryTimer;

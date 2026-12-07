@@ -12,7 +12,7 @@
 // MaxClients at 64, so 65 covers every valid client index.
 #define STATS_MAX_CLIENTS 65
 
-// Per-client cache of the /stats menu contents. The backend returns every
+// Per-client cache of the /rank menu contents. The backend returns every
 // time bucket in a single response; each bucket's rank and counters are
 // stashed here when the menu is built so a selection can be printed to chat
 // without a second round-trip to gbans.
@@ -23,7 +23,7 @@ int  gStatsAssists[STATS_MAX_CLIENTS][STATS_MAX_BUCKETS];
 char gStatsBucket[STATS_MAX_CLIENTS][STATS_MAX_BUCKETS][32];
 
 /**
- * /stats opens a menu of the player's stats, one option per time bucket
+ * /rank opens a menu of the player's stats, one option per time bucket
  * showing that window's rank, points, kills and assists. The backend rate limits each player to
  * a single lookup every five seconds and answers with HTTP 429 while cooling
  * down.
@@ -64,7 +64,7 @@ void onStatsRespReceived(Handle request, bool failure, bool successful, EHTTPSta
     switch (status) {
     case k_EHTTPStatusCode429TooManyRequests: {
         delete request;
-        PrintToChat(clientId, "[Stats] You can only use /stats once every 5 seconds");
+        PrintToChat(clientId, "[Stats] You can only use /rank once every 5 seconds");
         return;
     }
     case k_EHTTPStatusCode401Unauthorized: {
