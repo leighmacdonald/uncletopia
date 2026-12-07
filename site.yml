@@ -16,3 +16,7 @@
 
 - name: SRCDS
   import_playbook: srcds.yml
+
+# BPF attach needs the game instances, so this runs after SRCDS.
+- name: A2S Cache
+  import_playbook: a2scache.yml

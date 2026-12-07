@@ -1,0 +1,14 @@
+---
+- name: Configure A2S query cache daemons
+  hosts: tf2
+  roles:
+    - role: a2scache
+      when: a2scache_enabled | default(false) | bool
+
+- name: Publish a2scache scrape config and alerts
+  hosts: metrics
+  tasks:
+    - name: Apply a2scache metrics tasks
+      ansible.builtin.include_role:
+        name: a2scache
+        tasks_from: metrics.yml  # noqa var-naming

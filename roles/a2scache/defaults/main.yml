@@ -1,0 +1,28 @@
+---
+# eBPF A2S query cache (https://github.com/leighmacdonald/ebpf-query-cache).
+# Enabled per tf2 host in host_vars. One [[server]] entry is generated per
+# `services` entry; the daemon keeps the kernel cache warm. Requires
+# `srcds_ip_public` in the host inventory: the real address clients query.
+a2scache_enabled: true
+
+a2scache_version: "v6"
+# sha256 of the release binary, verified by get_url on download.
+a2scache_binary_sha256: "71162e89e7ffebf8e11d21e4ef29686d40cacb661597aa0bd3f71ba5dab63174"
+a2scache_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+# srcds_base_port lives in the srcds role; fall back so this role also works
+# standalone (site.yml applies it after srcds, where the value is available).
+a2scache_base_port: "{{ srcds_base_port | default(27015) }}"
+a2scache_pin_dir: "/sys/fs/bpf/a2scache"
+a2scache_metrics_port: 9103
+# Must match the a2scache_control_port ConVar in a2scache_invalidate.sp.
+a2scache_control_port: 27299
+a2scache_ttl_secs: 30
+a2scache_interval_secs: 10
+a2scache_timeout_ms: 2000
+a2scache_per_ip_capacity: 10000
+a2scache_per_ip_refill_per_s: 2000
+a2scache_global_capacity: 200000
+a2scache_global_refill_per_s: 50000
+
+# Fire A2SCacheHighDropRate when dropped A2S queries/s per instance exceed this.
+a2scache_drop_rate_limit: 15

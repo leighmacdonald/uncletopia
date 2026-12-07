@@ -33,12 +33,6 @@ srcds_stv_password: "changemetoo"
 srcds_stv_name: "Level 3 Sentry"
 srcds_restart_notice: true
 
-# eBPF A2S query cache (https://github.com/leighmacdonald/ebpf-query-cache).
-# When enabled, one [[server]] entry is generated per `services` entry and
-# a2scache answers A2S queries in the kernel. Requires `srcds_ip_public` in
-# the host's inventory: the real address clients query, never 0.0.0.0/127/8.
-srcds_query_cache: false
-
 # Pin each game instance to a physical CPU core (both SMT threads where
 # available). Instances are assigned cores 1..N; core 0 and any cores beyond
 # those used by games are reserved for the OS/kernel, system services and IRQs.
@@ -1751,18 +1745,3 @@ srcds_pve:
     - Uncle Strange
     - Uncle Lil Wayne
 
-a2scache_version: "v6"
-# sha256 of the release binary, verified by get_url on download.
-a2scache_binary_sha256: "71162e89e7ffebf8e11d21e4ef29686d40cacb661597aa0bd3f71ba5dab63174"
-a2scache_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
-a2scache_pin_dir: "/sys/fs/bpf/a2scache"
-a2scache_metrics_port: 9103
-# Must match the a2scache_control_port ConVar in a2scache_invalidate.sp.
-a2scache_control_port: 27299
-a2scache_ttl_secs: 30
-a2scache_interval_secs: 10
-a2scache_timeout_ms: 2000
-a2scache_per_ip_capacity: 10000
-a2scache_per_ip_refill_per_s: 2000
-a2scache_global_capacity: 200000
-a2scache_global_refill_per_s: 50000
