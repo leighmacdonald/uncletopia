@@ -1,0 +1,12 @@
+# Managed by Ansible -- do not edit inside the container.
+# Source: roles/gbans/templates/pg_hba.conf.j2
+#
+# SCRAM-SHA-256 only. md5 entries are intentionally absent (md5 is deprecated
+# by PostgreSQL and cannot be used to store or verify SCRAM hashes), and there
+# is no passwordless access over TCP.
+#
+# TYPE  DATABASE        USER            ADDRESS                 METHOD
+local   all             all                                     trust
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+host    all             all             all                     scram-sha-256

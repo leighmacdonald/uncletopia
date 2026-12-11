@@ -616,6 +616,7 @@ srcds_config:
         "conplex.ext.so",
         "ctferrorlogger.autoload",
         "ctferrorlogger.ext.so",
+        "dbi.pgsql.ext.so",
         "game.tf2.ext.2.tf2.so",
         "regex.ext.so",
         "sdkhooks.ext.2.tf2.so",

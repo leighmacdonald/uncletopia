@@ -550,7 +550,8 @@
 # The host build tree installs every plugin/extension. Each instance gets a
 # pristine copy: restore anything previously disabled, then move everything
 # not in the (exact-filename) allowlist into the matching disabled/ subdir.
-# Per-service plugins_enabled/extensions_enabled override the config profile.
+# Per-service plugins_enabled/extensions_enabled override the config profile;
+# per-service plugins_disabled subtracts from the resulting plugin list.
 - name: Apply pristine sourcemod addons layout
   ansible.builtin.shell: |
     set -uo pipefail
@@ -571,7 +572,7 @@
     edir="$home/srcds-$name/tf/addons/sourcemod/extensions"
     if [ -d "$pdir" ] && [ -d "$edir" ]; then
       mkdir -p "$pdir/disabled" "$edir/disabled"
-      plugins_keep=({{ svc.plugins_enabled | default(prof.plugins_enabled) | map('quote') | join(' ') }})
+      plugins_keep=({{ svc.plugins_enabled | default(prof.plugins_enabled) | difference(svc.plugins_disabled | default([])) | map('quote') | join(' ') }})
       extensions_keep=({{ svc.extensions_enabled | default(prof.extensions_enabled) | map('quote') | join(' ') }})
       # Only restore files that should now be enabled; anything staying
       # disabled is left untouched so re-runs are a no-op.

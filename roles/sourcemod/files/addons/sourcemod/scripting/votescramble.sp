@@ -32,7 +32,9 @@ ConVar cvarWinLimit;
 
 #if defined _gbans_included
 ConVar cvarUseGbans;
+ConVar cvarGbansTimeout;
 bool g_bGbansAvailable;
+bool g_bGbansPending;
 #endif
 
 int g_iVoters;
@@ -40,7 +42,7 @@ int g_iVotes;
 int g_iVotesNeeded;
 int g_iRoundsSinceLastScramble;
 int g_iMinutesSinceLastScramble;
-bool g_bVoted[MAXPLAYERS + 1];
+bool g_bVoted[MAXPLAYERS + 1]; 
 int g_bVoteCooldown;
 int g_bScrambleTeams;
 int g_bBonusRoundTime;
@@ -90,6 +92,7 @@ public void OnPluginStart()
 	cvarSkipSecondVote = CreateConVar("votescramble_skip_second_vote", "0", "Should the second vote be skipped?", 0, true, 0.0, true, 1.0);
 #if defined _gbans_included
 	cvarUseGbans = CreateConVar("votescramble_use_gbans", "1", "Use gbans' balanced scramble instead of mp_scrambleteams when gbans is loaded.", 0, true, 0.0, true, 1.0);
+	cvarGbansTimeout = CreateConVar("votescramble_gbans_timeout", "10.0", "Seconds to wait for gbans to report a scramble result before falling back to mp_scrambleteams.", 0, true, 1.0, true, 60.0);
 #endif
 
 	cvarTimeLimit = FindConVar("mp_timelimit");
@@ -141,6 +144,9 @@ public void OnMapStart()
 	g_bScrambleTeams = false;
 	g_bBonusRoundTime = false;
 	g_bScrambleDuringBRT = false;
+#if defined _gbans_included
+	g_bGbansPending = false;
+#endif
 }
 
 public void OnClientAuthorized(int client, const char[] auth)
@@ -309,8 +315,22 @@ public Action Timer_CountMinutes(Handle timer) {
 }
 
 public Action Timer_Scramble(Handle timer) {
+	PrintToChatAll("Scrambling the teams due to vote.");
+	ScrambleTeams();
+	return Plugin_Continue;
+}
+
+// Scrambles the teams, using gbans' balanced scramble when it is available and
+// falling back to the game's own mp_scrambleteams for any kind of failure.
+void ScrambleTeams()
+{
 #if defined _gbans_included
-	if (cvarUseGbans.BoolValue && g_bGbansAvailable) {
+	// GetFeatureStatus is re-checked here so a native that went away at runtime
+	// (plugin reloaded/replaced mid-map) can't be called blindly.
+	if (cvarUseGbans.BoolValue &&
+		g_bGbansAvailable &&
+		GetFeatureStatus(FeatureType_Native, "GB_ScrambleTeams") == FeatureStatus_Available)
+	{
 		int clients[64];
 		int count = 0;
 		for (int i = 1; i <= MaxClients && count < sizeof(clients); i++)
@@ -318,18 +338,39 @@ public Action Timer_Scramble(Handle timer) {
 			if (IsClientInGame(i) && !IsFakeClient(i)) clients[count++] = i;
 		}
 
-		GB_ScrambleTeams(clients, count, GB_Scramble_OnResult);
+		// Nothing for gbans to balance, it would only be able to report failure.
+		if (count > 0)
+		{
+			g_bGbansPending = true;
+			CreateTimer(cvarGbansTimeout.FloatValue, Timer_GbansTimeout, _, TIMER_FLAG_NO_MAPCHANGE);
+			GB_ScrambleTeams(clients, count, GB_Scramble_OnResult);
+			return;
+		}
 	}
-	else {
-		ScrambleStandard();
-	}
-#else
-	ScrambleStandard();
 #endif
 
-	PrintToChatAll("Scrambling the teams due to vote.");
+	ScrambleStandard();
+}
+
+#if defined _gbans_included
+void ScrambleFallback(const char[] reason)
+{
+	LogError("gbans balanced scramble failed (%s); falling back to mp_scrambleteams.", reason);
+	PrintToChatAll("Balanced scramble failed (%s); using a standard scramble instead.", reason);
+	ScrambleStandard();
+}
+
+// gbans never called us back (backend unreachable, plugin unloaded, crash in a
+// forward, ...). Scramble the standard way so the vote still does something.
+public Action Timer_GbansTimeout(Handle timer)
+{
+	if (!g_bGbansPending) return Plugin_Continue;
+
+	g_bGbansPending = false;
+	ScrambleFallback("no response from gbans");
 	return Plugin_Continue;
 }
+#endif
 
 void ScrambleStandard()
 {
@@ -344,11 +385,22 @@ void ScrambleStandard()
 #if defined _gbans_included
 public void GB_Scramble_OnResult(bool success, const int[] redClients, int redCount, const int[] bluClients, int bluCount, const int[] waitingClients, int waitingCount, const char[] error)
 {
+	// Late callback from an attempt we already gave up on; the standard
+	// scramble has been applied and this must not cause a second one.
+	if (!g_bGbansPending) return;
+
+	g_bGbansPending = false;
+
 	if (!success)
 	{
-		LogError("gbans balanced scramble failed: %s", error);
-		PrintToChatAll("Balanced scramble failed (%s); using a standard scramble instead.", error);
-		ScrambleStandard();
+		ScrambleFallback(error[0] != '\0' ? error : "unknown error");
+		return;
+	}
+
+	// Report success but nobody actually ended up on a team.
+	if (redCount + bluCount == 0)
+	{
+		ScrambleFallback("no players were moved");
 		return;
 	}
 

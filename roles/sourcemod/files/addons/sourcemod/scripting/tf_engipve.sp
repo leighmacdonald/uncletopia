@@ -8,7 +8,7 @@
 #include <tf_econ_data>
 #include <dhooks>
 
-#define PLUGIN_VERSION       "0.9.3"
+#define PLUGIN_VERSION       "0.9.4"
 
 #define PVE_TEAM_HUMANS_NAME "blue"
 #define PVE_TEAM_BOTS_NAME   "red"
@@ -105,6 +105,8 @@ bool          g_bSpyCapBlocking       = false;
 float         g_flCurrentMapTime      = 0.0;
 // Is this map a multistage map
 bool          g_bIsMultiStageMap      = false;
+// Number of bots to keep while humans are on the server (from the config).
+int           g_iBotQuota             = 0;
 
 // List of entities that need to be cleaned up on arrival to save
 // on edict count.
@@ -206,6 +208,10 @@ public OnPluginStart()
 public void OnConfigsExecuted()
 {
     Config_Load();
+
+    // Humans can already be connected when configs run after a map change, so
+    // re-check once the map has had a chance to finish loading.
+    CreateTimer(5.0, Timer_RecheckBotQuota);
 }
 
 public OnMapStart()
@@ -221,7 +227,26 @@ public OnClientPutInServer(int client)
     if (IsClientSourceTV(client) || IsClientReplay(client))
         return;
 
+    // Bots are only kept around while a human is on the server.
+    if (!IsFakeClient(client))
+    {
+        PVE_ApplyBotQuota();
+    }
+
     CreateTimer(0.1, Timer_OnClientConnect, client);
+}
+
+public void OnClientDisconnect(int client)
+{
+    if (IsFakeClient(client))
+        return;
+
+    // OnClientDisconnect still sees the leaving client as connected, so check
+    // whether anyone else is left before dropping the bots.
+    if (PVE_GetOtherHumanCount(client) == 0)
+    {
+        PVE_ApplyBotQuota();
+    }
 }
 
 public bool OnClientConnect(int client, char[] rejectMsg, int maxlen)
@@ -304,7 +329,8 @@ void Config_Load()
     kv.GetString("Class", szClassName, sizeof(szClassName));
     FindConVar("tf_bot_force_class").SetString(szClassName);
     FindConVar("tf_bot_auto_vacate").SetBool(false);
-    FindConVar("tf_bot_quota").SetInt(kv.GetNum("Count"));
+    g_iBotQuota = kv.GetNum("Count");
+    PVE_ApplyBotQuota();
     FindConVar("tf_bot_difficulty").SetInt(kv.GetNum("Difficulty"));
     FindConVar("mp_disable_respawn_times").SetBool(true);
     FindConVar("mp_teams_unbalance_limit").SetInt(0);
@@ -493,6 +519,53 @@ int PVE_GetHumanCount()
     }
 
     return count;
+}
+
+// Return the amount of connected(-ing) human players besides `exclude`.
+int PVE_GetOtherHumanCount(int exclude)
+{
+    int count = 0;
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (i == exclude)
+            continue;
+
+        if (IsClientConnected(i) && !IsFakeClient(i))
+            count++;
+    }
+
+    return count;
+}
+
+/**
+ * Keep bots at the configured quota only while a human is on the server.
+ *
+ * TF2 treats the SourceTV/Replay fake client as a player for
+ * tf_bot_join_after_player (ValveSoftware/Source-1-Games#5330), so on an empty
+ * server the engine keeps spawning tf_bot_quota bots even though no real
+ * player is present. Those bots keep the server busy and prevent it from
+ * hibernating, so force the quota to 0 (and kick the current bots) whenever
+ * the server is empty.
+ */
+void PVE_ApplyBotQuota()
+{
+    if (g_iBotQuota <= 0)
+        return; // Config has not been loaded yet.
+
+    bool haveHumans = PVE_GetHumanCount() > 0;
+    int  desired    = haveHumans ? g_iBotQuota : 0;
+
+    if (tf_bot_quota.IntValue != desired)
+        tf_bot_quota.SetInt(desired);
+
+    if (!haveHumans)
+        ServerCommand("tf_bot_kick all");
+}
+
+public Action Timer_RecheckBotQuota(Handle timer)
+{
+    PVE_ApplyBotQuota();
+    return Plugin_Handled;
 }
 
 // Give bot a name from the config

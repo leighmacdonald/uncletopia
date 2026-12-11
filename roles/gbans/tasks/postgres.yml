@@ -12,22 +12,33 @@
 
 - name: Create build dir
   ansible.builtin.file:
-    path: "build/postgres"
+    path: "{{ gbans_postgres_build_dir }}"
     state: directory
     mode: "0755"
 
 - name: Copy postgres build
   ansible.builtin.copy:
     src: "postgres-ip4r.Dockerfile"
-    dest: "build/postgres/Dockerfile"
+    dest: "{{ gbans_postgres_build_dir }}/Dockerfile"
     mode: "0755"
 
 - name: Build postgres image
   community.docker.docker_image:
     build:
-      path: "build/postgres"
+      path: "{{ gbans_postgres_build_dir }}"
     name: postgres-gbans
     source: build
+
+# Must be rendered on the remote host, not the controller: it is the bind mount
+# source for the container, so the docker daemon resolves it locally.
+# pg_hba.conf is mounted over the copy baked into PGDATA at initdb time, so
+# existing clusters are moved to SCRAM-only auth too (the file in PGDATA is only
+# written once, on first initialisation, and is ignored from then on).
+- name: Write SCRAM-only pg_hba.conf
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "{{ gbans_postgres_build_dir }}/pg_hba.conf"
+    mode: "0644"
 
 - name: Create gbans-postgres container
   community.docker.docker_container:
@@ -44,10 +55,11 @@
     shm_size: 8g
     volumes:
       - gbans_db:/var/lib/postgresql
+      - "{{ gbans_postgres_build_dir }}/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro"
     env:
       POSTGRES_DB: gbans
-      POSTGRES_PASSWORD: gbans
-      POSTGRES_USER: gbans
+      POSTGRES_PASSWORD: "{{ gbans_database_password }}"
+      POSTGRES_USER: "{{ gbans_database_user }}"
       POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     ports:
       - 127.0.0.1:5432:5432
@@ -56,6 +68,8 @@
         "postgres",
         "-c",
         "password_encryption=scram-sha-256",
+        "-c",
+        "hba_file=/etc/postgresql/pg_hba.conf",
         "-c",
         "max_connections={{ gbans_postgres_max_connections }}",
         "-c",
@@ -113,6 +127,56 @@
   changed_when: true
   when: gbans_pg_stat_statements_check.stdout | trim != '1'
 
+- name: Assert the running server uses the SCRAM-only pg_hba.conf
+  ansible.builtin.command:
+    cmd: docker exec gbans-postgres psql -U gbans -d postgres -tAc "SHOW hba_file"
+  register: gbans_pg_hba_file
+  changed_when: false
+  failed_when: gbans_pg_hba_file.stdout | trim != '/etc/postgresql/pg_hba.conf'
+
+# Existing roles keep their old hashes after password_encryption is changed, so
+# an md5 verifier would now fail to authenticate. Rewrite those to SCRAM. The
+# plaintext comes from the inventory configuration, so nothing new is exposed.
+- name: Look for roles still holding an md5 password hash
+  ansible.builtin.command:
+    cmd: docker exec gbans-postgres psql -U {{ gbans_database_user }} -d postgres -tAc "SELECT rolname FROM pg_authid WHERE rolpassword LIKE 'md5%'"
+  register: gbans_pg_md5_roles
+  changed_when: false
+
+- name: Rewrite the gbans role password as a SCRAM-SHA-256 verifier
+  ansible.builtin.command:
+    cmd: >-
+      docker exec gbans-postgres psql -U {{ gbans_database_user }} -d postgres
+      -v ON_ERROR_STOP=1 -c "ALTER ROLE gbans WITH PASSWORD '{{ gbans_database_password }}'"
+  when: "'gbans' in gbans_pg_md5_roles.stdout_lines"
+  changed_when: true
+  no_log: true
+
+- name: Rewrite the sourcemod role password as a SCRAM-SHA-256 verifier
+  ansible.builtin.command:
+    cmd: >-
+      docker exec gbans-postgres psql -U {{ gbans_database_user }} -d postgres
+      -v ON_ERROR_STOP=1 -c "ALTER ROLE sourcemod WITH PASSWORD '{{ sourcemod_db_password }}'"
+  when:
+    - sourcemod_db_password is defined
+    - "'sourcemod' in gbans_pg_md5_roles.stdout_lines"
+  changed_when: true
+  no_log: true
+
+- name: Look for any remaining md5 password hashes
+  ansible.builtin.command:
+    cmd: docker exec gbans-postgres psql -U {{ gbans_database_user }} -d postgres -tAc "SELECT rolname FROM pg_authid WHERE rolpassword LIKE 'md5%'"
+  register: gbans_pg_md5_remaining
+  changed_when: false
+
+- name: Warn about roles that still cannot log in
+  ansible.builtin.debug:
+    msg: >-
+      These roles still store md5 password hashes and can no longer log in to
+      gbans-postgres (SCRAM-only): {{ gbans_pg_md5_remaining.stdout_lines | join(', ') }}.
+      Add their plaintext password to the rehash tasks above.
+  when: gbans_pg_md5_remaining.stdout | trim != ''
+
 - name: Create gbans-postgres_exporter container (gbans)
   community.docker.docker_container:
     name: gbans-postgres_exporter
@@ -124,6 +188,6 @@
       - name: caddy_net
     pull: true
     env:
-      DATA_SOURCE_NAME: postgresql://gbans:gbans@gbans-postgres/gbans?sslmode=disable
+      DATA_SOURCE_NAME: "postgresql://{{ gbans_database_user }}:{{ gbans_database_password }}@gbans-postgres/gbans?sslmode=disable"
     ports:
       - 127.0.0.1:9187:9187

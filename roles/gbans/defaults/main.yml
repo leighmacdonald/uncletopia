@@ -1,6 +1,6 @@
 ---
 gbans_container_name: "gbans-service"
-gbans_container_image: ghcr.io/leighmacdonald/gbans:v0.8.12
+gbans_container_image: ghcr.io/leighmacdonald/gbans:v0.8.14
 gbans_web_host: "0.0.0.0"
 gbans_web_port: 6006
 gbans_internal_host: "0.0.0.0"
@@ -22,10 +22,16 @@ gbans_log_network: "100.69.69.0/24"
 # gbans_web_http_cookie_key
 gbans_web_cors_origins: []
 gbans_web_client_timeout: 10
-gbans_database_dsn: postgresql://gbans:gbans@gbans-postgres/gbans
+gbans_database_user: gbans
+gbans_database_password: gbans
+gbans_database_dsn: "postgresql://{{ gbans_database_user }}:{{ gbans_database_password }}@gbans-postgres/gbans"
 gbans_database_log_queries: false
 # SourceMod clients need headroom; keep this at or above 100.
 gbans_postgres_max_connections: 125
+# Remote build context for the postgres image. Also holds the rendered
+# pg_hba.conf used as the container's bind mount source, so it must be an
+# absolute path that exists on the host running docker.
+gbans_postgres_build_dir: /home/tf2server/build/postgres
 gbans_general_steam_key: "{{ steam_key }}"
 gbans_stv_enable: 1
 gbans_stv_finishmap: "1"
