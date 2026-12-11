@@ -56,14 +56,21 @@
     restart_policy: always
     state: started
     # Shares gbans' namespace: keeps caddy_net access and reaches gbans on 127.0.0.1.
+    # Kernel mode (not userspace) so outbound traffic is sourced from the node's
+    # tailnet IP and is matched by the host's `vpn_mask` firewall rules. Userspace
+    # mode instead exits via eth0 with the container IP, which ufw drops on INPUT.
     network_mode: "container:{{ gbans_container_name }}"
+    capabilities:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
     volumes:
       - "{{ gbans_tailscale_state_volume }}:/var/lib/tailscale"
     env:
       TS_AUTHKEY: "{{ gbans_tailscale_authkey }}"
       TS_HOSTNAME: "{{ gbans_tailscale_hostname }}"
       TS_STATE_DIR: /var/lib/tailscale
-      TS_USERSPACE: "1"
+      TS_USERSPACE: "false"
       TS_TAILSCALED_EXTRA_ARGS: "--port={{ gbans_tailscale_port }}"
       TS_ACCEPT_DNS: "false"
   no_log: true
